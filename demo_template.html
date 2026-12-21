@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Egyptian Arabic sentiment analysis</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7f4;color:#122f42;font:16px/1.5 system-ui,Segoe UI,sans-serif;--green:#047363;--red:#b34935;--muted:#486174}
+main{max-width:1100px;margin:auto;padding:0 32px}header,footer,.row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+header,footer{padding:21px 0;font-size:14px}header{border-bottom:1px solid #cbd8d9}header b{font-weight:750}h1{font:normal clamp(35px,5vw,60px)/1.1 Georgia,serif;letter-spacing:-1.8px;margin:34px 0 10px}
+p{margin:0 0 13px;color:var(--muted)}.wrap{display:grid;grid-template-columns:1.08fr 1fr;margin:27px 0;background:#fff;border-radius:15px;overflow:hidden;border:1px solid #dae3e1}
+article,aside{padding:28px}aside{background:#e8efed}textarea{display:block;width:100%;resize:vertical;border-radius:9px;border:1px solid #94abae;background:#fcfdfc;padding:15px;font:25px/1.8 Tahoma,Arial,sans-serif;color:inherit;margin:11px 0;min-height:138px}
+button{font:inherit;cursor:pointer;color:#14364d;border:1px solid #a2babc;border-radius:7px;background:white;padding:7px 14px}button:hover{background:#eef7f5}button:focus-visible,textarea:focus{outline:3px solid #47988f;outline-offset:2px}#submit{background:#12354a;color:white;padding:10px 24px;font-weight:bold}#submit:hover{background:var(--green)}
+small,.small{color:var(--muted);font-size:14px}.eyebrow{font-size:12px;letter-spacing:1.4px;font-weight:750;text-transform:uppercase}
+#result{font:normal 40px Georgia,serif}#translated{font:600 28px Tahoma,Arial,sans-serif}.pos{color:var(--green)}.neg{color:var(--red)}
+#meter{height:10px;border-radius:12px;background:#cbd8d9;position:relative;margin:9px 0}#meter:after{content:'';position:absolute;left:50%;height:18px;top:-4px;width:2px;background:#243f51}
+#bar{height:100%;border-radius:9px;background:var(--green)}.r{margin:14px 0 19px}#clean{font:21px/1.65 Tahoma,Arial,sans-serif;overflow-wrap:anywhere;min-height:34px;margin-top:8px}
+#presets{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0 18px}#presets button{font:17px/1.6 Tahoma,Arial,sans-serif}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:5px 0;border-bottom:1px solid #c8d8d6}td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}td:first-child{font:19px Tahoma,Arial,sans-serif}
+#why{margin-top:20px}footer{border-top:1px solid #cbd8d9;color:var(--muted);margin-top:24px}details{margin:10px 0}summary{font-weight:650;cursor:pointer}details p{margin:10px 0}a{color:#075f69}
+@media(max-width:740px){.wrap{grid-template-columns:1fr}article,aside{padding:20px}main{padding:0 16px}header{font-size:12px}h1{margin-top:25px}}
+</style></head><body><main>
+<header><b>Nile University &nbsp; / &nbsp; ECE471 Machine Learning</b><span>Offline classifier &nbsp; <b lang="ar">تحليل المشاعر</b></span></header>
+<h1>Egyptian Arabic sentiment</h1><p>Try a sentence in Arabic script. Add <b lang="ar">مش</b> to see when the model changes its mind.</p>
+<div class="wrap"><article><label for="msg"><b>Egyptian Arabic text</b></label>
+<textarea id="msg" rows="3" maxlength="600" lang="ar" dir="rtl" placeholder="اكتب جملة بالمصري هنا">المكان ده مش حلو</textarea>
+<div class="row"><button id="clear">Clear</button><button id="submit">Analyze text</button></div>
+<div style="margin-top:26px" class="eyebrow">Try an example</div><div id="presets"></div>
+<div class="small">Normalized text</div><div id="clean" lang="ar" dir="rtl"></div>
+</article><aside><div class="eyebrow">Predicted sentiment</div>
+<div class="row r" aria-live="polite"><span id="result"></span><span id="translated" lang="ar" dir="rtl"></span></div>
+<div class="row"><span>Positive score</span><b id="score"></b></div><div id="meter"><div id="bar"></div></div>
+<div class="row small"><span>0% Negative</span><span>50%</span><span>100% Positive</span></div>
+<p id="why" class="small"></p>
+<table><thead><tr><th>Feature</th><th>Type</th><th>Contribution</th></tr></thead><tbody id="evidence"></tbody></table>
+<div class="small" style="margin-top:12px">The five largest contributions by size appear here. Positive values favor a positive label. A dot marks a word boundary in a character fragment.</div>
+</aside></div>
+<details><summary>How should I interpret the result?</summary><p>The logistic model combines word pairs, single words and character fragments. It adds each feature’s contribution and a learned intercept, then applies the sigmoid function. Scores above 50% predict positive. A score is an estimate, with no guarantee of calibration. The classifier cannot recognize a neutral label. It ignores Latin text and emoji.</p><p>Try <span lang="ar" dir="rtl">أنا مش مبسوط</span> or the example about waiting two hours. A favorable word can outweigh negation or an ironic ending.</p></details>
+<details><summary>What data did the model learn from?</summary><p>Training and selection used the <a href="https://doi.org/10.7910/DVN/LBXV9O">Egyptian tweet corpus</a> from Kora and Mohammed. The model scored 82.84% accuracy on 5,852 held-out tweets. Its macro-F1 dropped from 0.8283 to 0.7389 on 2,070 additional posts in the Egypt and Sudan group of <a href="https://github.com/iabufarha/ArSarcasm-v2">ArSarcasm-v2</a>.</p></details>
+<footer><span>Word and character TF-IDF with logistic regression</span><span>All predictions run in this browser.</span></footer>
+</main><script>
+"use strict";
+const model=/*WEIGHTS*/null;
+const get=id=>document.getElementById(id);
+const fold=Object.fromEntries(Array.from("أإآٱىیھک",(c,i)=>[c,"ااااييهك"[i]]));
+function normalize(s){return s.normalize("NFKC").replace(/https?:\/\/\S+|www\.\S+|@[a-zA-Z0-9_]+/gi," ").replace(/[\u0610-\u061a\u0640\u064b-\u065f\u0670\u06d6-\u06ed\u200b-\u200f\u202a-\u202e\ufeff]/g,"").replace(/[أإآٱىیھک]/g,c=>fold[c]).replace(/[^ء-غف-ي]+/g," ").trim().replace(/(.)\1{2,}/g,"$1")}
+function infer(s){
+ const text=normalize(s),tokens=text?text.split(' '):[],evidence=[];
+ let z=model.bias;
+ for(const kind of ['word','char']){
+   const counts=new Map(),dict=model[kind];
+   function add(t){if(Object.hasOwn(dict,t))counts.set(t,(counts.get(t)||0)+1)}
+   if(kind==='word'){tokens.forEach(t=>add(t));for(let i=1;i<tokens.length;i++)add(tokens[i-1]+' '+tokens[i])}
+   else for(const token of tokens){
+     const w=' '+token+' ';
+     for(let n=3;n<=5;n++){if(w.length<=n){add(w);break}for(let i=0;i+n<=w.length;i++)add(w.slice(i,i+n))}
+   }
+   let norm=0;const terms=[];
+   for(const [key,c] of counts){const [idf,weight]=dict[key],a=(1+Math.log(c))*idf;norm+=a*a;terms.push({key,kind,val:a*weight})}
+   for(const t of terms){t.val/=Math.sqrt(norm);z+=t.val;evidence.push(t)}
+ }
+ evidence.sort((a,b)=>Math.abs(b.val)-Math.abs(a.val));
+ return {text,z,prob:evidence.length?1/(1+Math.exp(-z)):null,evidence}
+}
+function show(){
+ let s=get('msg').value,r=infer(s),ok=r.prob!==null,pos=ok&&r.z>0;
+ get('clean').textContent=r.text||'—';
+ get('result').textContent=ok?(pos?'Positive':'Negative'):'No prediction';
+ get('translated').textContent=ok?(pos?'إيجابي':'سلبي'):'';
+ for(const id of ['result','translated'])get(id).className=ok?(pos?'pos':'neg'):'';
+ get('bar').style.width=ok?(100*r.prob)+'%':'0%';
+ get('bar').style.background=pos?'var(--green)':'var(--red)';
+ get('score').textContent=ok?(100*r.prob).toFixed(1)+'%':'—';
+ get('why').textContent=!ok?'Enter a sentence with recognizable Arabic words.':Math.abs(r.prob-.5)<.1?'This result is near the decision threshold. Check the meaning yourself.':'The model has two labels. It may misread sarcasm, negation or neutral statements.';
+ get('evidence').replaceChildren();
+ for(const t of r.evidence.slice(0,5)){
+   const row=get('evidence').insertRow(),a=row.insertCell(),b=row.insertCell(),c=row.insertCell();
+   a.dir="rtl";a.lang="ar";a.textContent=t.kind==='word'?t.key:t.key.replaceAll(' ','·');b.textContent=t.kind==='char'?'Fragment':t.key.includes(' ')?'Word pair':'Word';
+   c.textContent=(t.val>0?'+':'')+t.val.toFixed(3);c.className=t.val>0?'pos':'neg';
+ }
+}
+for(const s of ['المكان ده حلو','المكان ده مش حلو','الأكل وحش جدا','أنا مش مبسوط','يا سلام على الخدمة استنيت ساعتين']){
+ const b=document.createElement('button');b.textContent=s;b.dir="rtl";b.lang="ar";b.onclick=()=>{get('msg').value=s;show()};get('presets').append(b)
+}
+get('clear').onclick=()=>{get('msg').value="";show();get('msg').focus()};
+get('submit').onclick=show;get('msg').addEventListener('input',show);show()
+</script></body></html>
